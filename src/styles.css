@@ -904,35 +904,6 @@ body.low-fx .bg-layer {
   backdrop-filter: blur(8px);
 }
 
-/* Side Individual Launcher Drawer */
-.side-drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 280px;
-  z-index: 40;
-  background: var(--bg-card);
-  border-left: 1px solid var(--border-card);
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.16);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  transform: translateX(100%);
-  transition: transform 0.22s ease;
-}
-
-.side-drawer.open {
-  transform: translateX(0);
-}
-
-.drawer-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
 /* Add Account Mode Tabs & Bulk Textarea */
 .mode-tabs {
   display: grid;
@@ -1128,6 +1099,9 @@ body.low-fx .bg-layer {
 }
 
 .context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   border: none;
   background: transparent;
   color: var(--text-main);
@@ -1203,19 +1177,6 @@ body.low-fx .bg-layer {
   gap: 14px;
 }
 
-.setting-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.setting-desc {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-top: 3px;
-  line-height: 1.35;
-}
-
 .switch {
   position: relative;
   width: 42px;
@@ -1246,18 +1207,6 @@ body.low-fx .bg-layer {
 
 .switch.active::after {
   transform: translateX(18px);
-}
-
-.num-input {
-  width: 72px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border-card);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-  color: var(--text-main);
-  background: var(--bg-card);
 }
 
 .modal-backdrop {
@@ -1396,6 +1345,7 @@ body.low-fx .bg-layer {
 .btn-primary { background: var(--accent); color: #ffffff; }
 .btn-secondary { background: var(--bg-pill); color: var(--text-main); }
 .btn-danger { background: var(--danger); color: #ffffff; }
+
 /* 70% Main / 30% Launcher Split */
 .manager-layout {
   display: grid;
@@ -1409,30 +1359,41 @@ body.low-fx .bg-layer {
 }
 
 /* Games Catalog Row */
-.games-row {
+.games-row,
+.cards-scroll-row {
   display: flex;
-  gap: 10px;
+  flex-direction: row;
+  gap: 14px;
+  padding: 12px 16px 18px;
   overflow-x: auto;
-  padding-bottom: 6px;
+  overflow-y: visible;
+  scroll-snap-type: x proximity;
+  scrollbar-gutter: stable;
+  box-sizing: border-box;
 }
 
-.games-row::-webkit-scrollbar {
+.games-row::-webkit-scrollbar,
+.cards-scroll-row::-webkit-scrollbar {
   height: 6px;
 }
 
-.games-row::-webkit-scrollbar-thumb {
+.games-row::-webkit-scrollbar-thumb,
+.cards-scroll-row::-webkit-scrollbar-thumb {
   background: #6b728044;
   border-radius: 999px;
 }
 
 .game-card {
-  width: 124px;
-  flex-shrink: 0;
+  flex: 0 0 clamp(190px, 24vw, 260px);
+  min-width: 0;
   background: rgba(var(--card-rgb), var(--card-alpha));
   border: 1.5px solid var(--border-card);
-  border-radius: 14px;
-  padding: 6px;
+  border-radius: 12px;
+  padding: 12px;
   cursor: pointer;
+  scroll-snap-align: start;
+  box-sizing: border-box;
+  overflow: hidden;
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
@@ -1454,22 +1415,65 @@ body.low-fx .bg-layer {
   background: var(--bg-pill);
 }
 
+.game-card-body {
+  min-width: 0;
+  margin-top: 10px;
+}
+
 .game-card-title {
-  margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-main);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .game-card-meta {
+  margin-top: 2px;
   font-size: 10px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.marquee-viewport {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+}
+
+.marquee-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 32px;
+  will-change: transform;
+}
+
+.marquee-viewport.is-overflowing .marquee-track {
+  animation: game-title-marquee var(--marquee-duration, 9s) linear infinite;
+}
+
+.marquee-viewport:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes game-title-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(calc(-50% - 16px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-viewport.is-overflowing .marquee-track {
+    animation: none;
+  }
 }
 
 /* Right 30% Launcher Panel */
@@ -1563,25 +1567,16 @@ body.low-fx .bg-layer {
   gap: 6px;
 }
 
-.context-menu button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+/* Unified Settings Sections & Controls */
 .settings-section {
-  background: rgba(255, 255, 255, var(--card-alpha, 1));
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(var(--card-rgb), var(--card-alpha, 1));
+  border: 1px solid var(--border-card);
   border-radius: 12px;
   padding: 14px 16px;
   margin-bottom: 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-body.dark .settings-section {
-  background: rgba(17, 24, 39, var(--card-alpha, 0.85));
-  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .settings-heading {
@@ -1599,11 +1594,7 @@ body.dark .settings-section {
   justify-content: space-between;
   gap: 12px;
   padding: 6px 0;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
-}
-
-body.dark .setting-row {
-  border-bottom-color: rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .setting-row:last-child {
@@ -1621,11 +1612,13 @@ body.dark .setting-row {
 .setting-title {
   font-size: 0.88rem;
   font-weight: 600;
+  color: var(--text-main);
 }
 
 .setting-desc {
   font-size: 0.75rem;
-  opacity: 0.72;
+  color: var(--text-muted);
+  line-height: 1.35;
 }
 
 .inline-control {
@@ -1639,17 +1632,11 @@ body.dark .setting-row {
   height: 30px;
   padding: 0 8px;
   border-radius: 8px;
-  border: 1px solid rgba(15, 23, 42, 0.16);
-  background: rgba(255, 255, 255, 0.9);
-  color: inherit;
+  border: 1px solid var(--border-card);
+  background: var(--bg-card);
+  color: var(--text-main);
   font-size: 0.82rem;
   outline: none;
-}
-
-body.dark .num-input,
-body.dark .select-input {
-  background: rgba(30, 41, 59, 0.9);
-  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .num-input {
@@ -1668,70 +1655,5 @@ body.dark .select-input {
 
 .unit-label {
   font-size: 0.78rem;
-  opacity: 0.75;
-}
-.cards-scroll-row {
-  display: flex;
-  flex-direction: row;
-  gap: 14px;
-  padding: 12px 16px 18px; /* prevents shadow/border clipping on edges */
-  overflow-x: auto;
-  overflow-y: visible;
-  scroll-snap-type: x proximity;
-  scrollbar-gutter: stable;
-  box-sizing: border-box;
-}
-
-.game-card {
-  flex: 0 0 clamp(190px, 24vw, 260px);
-  min-width: 0;
-  padding: 12px;
-  border-radius: 12px;
-  scroll-snap-align: start;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-.game-card-body {
-  min-width: 0;
-  margin-top: 10px;
-}
-
-.marquee-viewport {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
-}
-
-.marquee-track {
-  display: inline-flex;
-  align-items: center;
-  gap: 32px;
-  will-change: transform;
-}
-
-.marquee-viewport.is-overflowing .marquee-track {
-  animation: game-title-marquee var(--marquee-duration, 9s) linear infinite;
-}
-
-.marquee-viewport:hover .marquee-track {
-  animation-play-state: paused;
-}
-
-@keyframes game-title-marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(calc(-50% - 16px));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marquee-viewport.is-overflowing .marquee-track {
-    animation: none;
-  }
+  color: var(--text-muted);
 }

@@ -245,7 +245,7 @@ const settingsState: Record<string, boolean> = {
   antiAfkClick: false,
   antiAfkSpace: false,
   autoUpdateRoblox: false,
-    minimizeToTray: false,
+  minimizeToTray: false,
 };
 
 const numericSettings: Record<string, number> = {
@@ -333,9 +333,8 @@ document.querySelectorAll<HTMLButtonElement>(".switch[data-setting]").forEach((s
       syncOptimizationLoop();
     }
     if (key === "minimizeToTray") {
-  invoke("set_minimize_to_tray", { enabled: active }).catch(() => {});
-}
-
+      invoke("set_minimize_to_tray", { enabled: active }).catch(() => {});
+    }
     saveState();
   });
 });
@@ -422,6 +421,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
     hideContextMenu();
+    hideGameContextMenu();
   }
 });
 
@@ -663,7 +663,14 @@ function loadState(): boolean {
 
     if (typeof data.activeTab === "string") {
       activeTab = data.activeTab;
-      document.querySelector<HTMLButtonElement>(`.tab-btn[data-tab="${activeTab}"]`)?.click();
+      tabButtons.forEach((b) => {
+        const active = b.dataset.tab === activeTab;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      tabPanels.forEach((panel) => {
+        panel.classList.toggle("active", panel.id === `tab-${activeTab}`);
+      });
     }
 
     return accounts.size > 0;
@@ -804,7 +811,7 @@ const peopleIconSvg = `
   </svg>
 `;
 
-// Side Individual Launcher & Server Browser
+// Docked Individual Launcher
 function selectAccountForLauncher(acc: AccountState) {
   selectedAccountId = acc.id;
   document.querySelectorAll(".account-card").forEach((c) => {
@@ -813,17 +820,9 @@ function selectAccountForLauncher(acc: AccountState) {
 
   const nameEl = document.getElementById("drawer-acc-name");
   const userEl = document.getElementById("drawer-acc-user");
-  const pillEl = document.getElementById("selected-acc-pill");
   if (nameEl) nameEl.textContent = acc.display_name;
   if (userEl) userEl.textContent = `@${acc.username}`;
-  if (pillEl) pillEl.textContent = `Selected: @${acc.username}`;
-
-  document.getElementById("individual-drawer")?.classList.add("open");
 }
-
-document.getElementById("btn-close-drawer")?.addEventListener("click", () => {
-  document.getElementById("individual-drawer")?.classList.remove("open");
-});
 
 document.getElementById("drawer-server-mode")?.addEventListener("change", (e) => {
   const mode = (e.target as HTMLSelectElement).value;
@@ -880,68 +879,6 @@ document.getElementById("btn-drawer-join")?.addEventListener("click", async () =
   } catch (err) {
     showToast(`Launch failed: ${err}`, "error");
   }
-});
-
-async function loadServerBrowser(placeId: number) {
-  const list = document.getElementById("server-list");
-  if (!list) return;
-  const sortOrder = (document.getElementById("select-server-sort") as HTMLSelectElement).value;
-  list.innerHTML = `<div class="setting-desc">Loading servers for PlaceId ${placeId}...</div>`;
-
-  try {
-    const servers = await invoke<PublicServer[]>("get_public_servers", { placeId, sortOrder, limit: 50 });
-    list.innerHTML = "";
-    if (servers.length === 0) {
-      list.innerHTML = `<div class="setting-desc">No public servers found.</div>`;
-      return;
-    }
-    servers.forEach((s) => {
-      const card = document.createElement("div");
-      card.className = "setting-card";
-      card.innerHTML = `
-        <div>
-          <div class="setting-title">${s.playing} / ${s.max_players} Players</div>
-          <div class="setting-desc">Ping: ${s.ping}ms • FPS: ${s.fps.toFixed(1)}</div>
-        </div>
-        <button class="btn-primary" type="button">Join</button>
-      `;
-      card.querySelector("button")?.addEventListener("click", async () => {
-        if (!selectedAccountId) return showToast("Click an account in Manager first", "error");
-        const customLauncher = localStorage.getItem(LAUNCHER_PATH_KEY) || null;
-        try {
-          const msg = await invoke<string>("launch_account_to_server", {
-            accountId: selectedAccountId,
-            placeId,
-            jobId: s.id,
-            customLauncher,
-          });
-          showToast(msg, "success");
-        } catch (err) {
-          showToast(`Join failed: ${err}`, "error");
-        }
-      });
-      list.appendChild(card);
-    });
-  } catch (err) {
-    list.innerHTML = `<div class="inline-error">Failed to load servers: ${err}</div>`;
-  }
-}
-
-document.getElementById("btn-fetch-servers")?.addEventListener("click", () => {
-  const raw = (document.getElementById("input-browser-placeid") as HTMLInputElement).value;
-  const placeId = extractPlaceId(raw);
-  if (!placeId) return showToast("Enter a valid PlaceId", "error");
-  loadServerBrowser(placeId);
-});
-
-document.getElementById("btn-drawer-browse")?.addEventListener("click", () => {
-  const raw = (document.getElementById("drawer-place-id") as HTMLInputElement).value;
-  const placeId = extractPlaceId(raw);
-  if (placeId) {
-    (document.getElementById("input-browser-placeid") as HTMLInputElement).value = String(placeId);
-    loadServerBrowser(placeId);
-  }
-  document.querySelector<HTMLButtonElement>('.tab-btn[data-tab="games"]')?.click();
 });
 
 // Duplicate PlaceId confirmation modal
@@ -1715,6 +1652,7 @@ async function fetchAndRender(ids: number[]) {
     console.error("Failed to fetch Roblox accounts:", err);
   }
 }
+
 interface CatalogGame {
   universe_id: number;
   place_id: number;
@@ -1778,8 +1716,14 @@ async function loadCatalogGames(query: string) {
       card.dataset.placeId = String(g.place_id);
       card.innerHTML = `
         <img src="${g.thumbnail_url}" alt="${g.name}" loading="lazy" />
-        <div class="game-card-title">${g.name}</div>
-        <div class="game-card-meta">${g.playing.toLocaleString()} playing</div>
+        <div class="game-card-body">
+          <div class="marquee-viewport">
+            <div class="marquee-track">
+              <span class="game-card-title">${g.name}</span>
+            </div>
+          </div>
+          <div class="game-card-meta">${g.playing.toLocaleString()} playing</div>
+        </div>
       `;
 
       card.addEventListener("click", () => selectCatalogGame(g));
@@ -1793,6 +1737,13 @@ async function loadCatalogGames(query: string) {
       });
 
       row.appendChild(card);
+
+      const viewport = card.querySelector<HTMLElement>(".marquee-viewport");
+      const track = card.querySelector<HTMLElement>(".marquee-track");
+      if (viewport && track && track.scrollWidth > viewport.clientWidth) {
+        track.innerHTML += `<span class="game-card-title" aria-hidden="true">${g.name}</span>`;
+        viewport.classList.add("is-overflowing");
+      }
     });
   } catch (err) {
     row.innerHTML = `<span class="inline-error">Failed to load games: ${err}</span>`;
@@ -1835,13 +1786,17 @@ document.getElementById("btn-drawer-load-servers")?.addEventListener("click", as
       item.querySelector("button")?.addEventListener("click", async () => {
         if (!selectedAccountId) return showToast("Select an account first", "error");
         const customLauncher = localStorage.getItem(LAUNCHER_PATH_KEY) || null;
-        const msg = await invoke<string>("launch_account_to_server", {
-          accountId: selectedAccountId,
-          placeId,
-          jobId: s.id,
-          customLauncher,
-        });
-        showToast(msg, "success");
+        try {
+          const msg = await invoke<string>("launch_account_to_server", {
+            accountId: selectedAccountId,
+            placeId,
+            jobId: s.id,
+            customLauncher,
+          });
+          showToast(msg, "success");
+        } catch (err) {
+          showToast(`Join failed: ${err}`, "error");
+        }
       });
       list.appendChild(item);
     });
@@ -1849,7 +1804,6 @@ document.getElementById("btn-drawer-load-servers")?.addEventListener("click", as
     list.innerHTML = `<span class="inline-error">Error: ${err}</span>`;
   }
 });
-
 
 // Boot
 loadTheme();

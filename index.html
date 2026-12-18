@@ -13,10 +13,7 @@
       <div class="lock-overlay" id="lock-overlay">
         <div class="lock-card">
           <div class="lock-logo">
-  <div class="lock-logo">
-    <img src="/src/assets/logo.png" alt="RoFarm Logo" />
-  </div>
-
+            <img src="/src/assets/logo.png" alt="RoFarm Logo" />
           </div>
 
           <div id="lock-setup-view" class="lock-view">
@@ -39,7 +36,7 @@
             <input id="input-pw-hint" class="text-input" type="text" maxlength="80" placeholder="Password hint (optional)" />
             <p class="inline-error" id="error-lock-create"></p>
             <button class="btn-primary lock-full-btn" id="btn-save-pw" type="button">
-              Save & Unlock
+              Save &amp; Unlock
             </button>
             <button class="btn-link" id="btn-back-setup" type="button">← Back</button>
           </div>
@@ -67,10 +64,7 @@
       <header class="titlebar" data-tauri-drag-region>
         <div class="brand" data-tauri-drag-region>
           <div class="logo-box" data-tauri-drag-region>
-<div class="logo-box" data-tauri-drag-region>
-  <img src="/src/assets/logo.png" alt="RoFarm Logo" data-tauri-drag-region />
-</div>
-
+            <img src="/src/assets/logo.png" alt="RoFarm Logo" data-tauri-drag-region />
           </div>
           <span class="title-text" data-tauri-drag-region>
             <strong>Roblox Account Manager</strong>
@@ -107,7 +101,7 @@
           </svg>
           <span>Manager</span>
         </button>
-        
+
         <button class="tab-btn" data-tab="antiafk" role="tab" aria-selected="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
             <path
@@ -149,151 +143,124 @@
 
       <!-- Scrollable Main Content -->
       <main class="content">
-<!-- TAB 1: Manager (70% Main / 30% Individual Launcher) -->
-<section id="tab-manager" class="tab-panel active">
-  <div class="manager-layout">
-    <!-- LEFT 70%: Games -> Accounts -> Groups -->
-    <div class="manager-main">
-      <!-- Games Catalog Row (TOP) -->
-      <div class="section-header">
-        <h2>Games</h2>
-        <input
-          id="input-catalog-search"
-          class="search-input"
-          type="text"
-          placeholder="Search Roblox catalog..."
-          style="max-width: 240px; margin-left: 8px;"
-        />
-        <button id="btn-search-catalog" class="btn-secondary" type="button" style="padding: 6px 10px; font-size: 11px;">
-          Search
-        </button>
-      </div>
-      <div class="games-row" id="games-row"></div>
+        <!-- TAB 1: Manager (70% Main / 30% Individual Launcher) -->
+        <section id="tab-manager" class="tab-panel active">
+          <div class="manager-layout">
+            <!-- LEFT 70%: Games -> Accounts -> Groups -->
+            <div class="manager-main">
+              <!-- Games Catalog Row (TOP) -->
+              <div class="section-header">
+                <h2>Games</h2>
+                <input
+                  id="input-catalog-search"
+                  class="search-input"
+                  type="text"
+                  placeholder="Search Roblox catalog..."
+                  style="max-width: 240px; margin-left: 8px;"
+                />
+                <button id="btn-search-catalog" class="btn-secondary" type="button" style="padding: 6px 10px; font-size: 11px;">
+                  Search
+                </button>
+              </div>
+              <div class="cards-scroll-row" id="games-row"></div>
 
-      <!-- Accounts Row -->
-      <div class="section-header" style="margin-top: 22px;">
-        <h2>Accounts</h2>
-        <span class="status-pill">
-          <span class="count" id="account-count">0</span>
-          <span class="dot-online"></span>
-        </span>
-        <div class="queue-pill" id="queue-status">Queue: Idle</div>
-      </div>
+              <!-- Accounts Row -->
+              <div class="section-header" style="margin-top: 22px;">
+                <h2>Accounts</h2>
+                <span class="status-pill">
+                  <span class="count" id="account-count">0</span>
+                  <span class="dot-online"></span>
+                </span>
+                <div class="queue-pill" id="queue-status">Queue: Idle</div>
+              </div>
 
-      <div class="filter-bar">
-        <input
-          id="account-search"
-          class="search-input"
-          type="text"
-          placeholder="Search @username, display name, or UserId..."
-        />
-        <div class="filter-pills" id="filter-pills">
-          <button class="filter-pill active" data-filter="all" type="button">All</button>
-          <button class="filter-pill" data-filter="unassigned" type="button">Unassigned</button>
-          <button class="filter-pill" data-filter="in-game" type="button">In-Game</button>
-          <button class="filter-pill" data-filter="offline" type="button">Offline</button>
-        </div>
-      </div>
+              <div class="filter-bar">
+                <input
+                  id="account-search"
+                  class="search-input"
+                  type="text"
+                  placeholder="Search @username, display name, or UserId..."
+                />
+                <div class="filter-pills" id="filter-pills">
+                  <button class="filter-pill active" data-filter="all" type="button">All</button>
+                  <button class="filter-pill" data-filter="unassigned" type="button">Unassigned</button>
+                  <button class="filter-pill" data-filter="in-game" type="button">In-Game</button>
+                  <button class="filter-pill" data-filter="offline" type="button">Offline</button>
+                </div>
+              </div>
 
-      <div class="accounts-row" id="accounts-row">
-        <button class="add-account-card" id="btn-add-account" type="button">
-          <span class="plus-box">+</span>
-          <span class="add-label">Add more account</span>
-        </button>
-      </div>
+              <div class="accounts-row" id="accounts-row">
+                <button class="add-account-card" id="btn-add-account" type="button">
+                  <span class="plus-box">+</span>
+                  <span class="add-label">Add more account</span>
+                </button>
+              </div>
 
-      <!-- Groups Row -->
-      <div class="section-header groups-header">
-        <h2>Groups</h2>
-        <span class="hint-text">Click to select • Drag onto group • Right-click menu</span>
-      </div>
-      <div class="groups-row" id="groups-row">
-        <button class="add-group-card" id="btn-add-group" type="button" aria-label="Create new group">+</button>
-      </div>
-    </div>
+              <!-- Groups Row -->
+              <div class="section-header groups-header">
+                <h2>Groups</h2>
+                <span class="hint-text">Click to select • Drag onto group • Right-click menu</span>
+              </div>
+              <div class="groups-row" id="groups-row">
+                <button class="add-group-card" id="btn-add-group" type="button" aria-label="Create new group">+</button>
+              </div>
+            </div>
 
-    <!-- RIGHT 30%: Docked Individual Launcher -->
-    <aside class="launcher-panel" id="individual-launcher">
-      <div class="launcher-head">
-        <div>
-          <h3 id="drawer-acc-name">No Account Selected</h3>
-          <div class="setting-desc" id="drawer-acc-user">Click an account card to select</div>
-        </div>
-      </div>
+            <!-- RIGHT 30%: Docked Individual Launcher -->
+            <aside class="launcher-panel" id="individual-launcher">
+              <div class="launcher-head">
+                <div>
+                  <h3 id="drawer-acc-name">No Account Selected</h3>
+                  <div class="setting-desc" id="drawer-acc-user">Click an account card to select</div>
+                </div>
+              </div>
 
-      <div class="selected-game-preview hidden" id="selected-game-preview">
-        <img id="selected-game-thumb" src="" alt="" />
-        <div class="selected-game-meta">
-          <strong id="selected-game-name">Game Name</strong>
-          <span id="selected-game-id">PlaceId: —</span>
-        </div>
-      </div>
+              <div class="selected-game-preview hidden" id="selected-game-preview">
+                <img id="selected-game-thumb" src="" alt="" />
+                <div class="selected-game-meta">
+                  <strong id="selected-game-name">Game Name</strong>
+                  <span id="selected-game-id">PlaceId: —</span>
+                </div>
+              </div>
 
-      <label class="modal-label">PlaceId or Game URL</label>
-      <input id="drawer-place-id" class="text-input" type="text" placeholder="PlaceId (e.g. 2753915549)" />
+              <label class="modal-label" for="drawer-place-id">PlaceId or Game URL</label>
+              <input id="drawer-place-id" class="text-input" type="text" placeholder="PlaceId (e.g. 2753915549)" />
 
-      <label class="modal-label">Server Join Mode</label>
-      <select id="drawer-server-mode" class="text-input">
-        <option value="default">Default (Auto)</option>
-        <option value="lowest">Lowest Players Server</option>
-        <option value="full">Close to Full Server</option>
-        <option value="lowest-ping">Lowest Ping Server</option>
-        <option value="highest-fps">Highest FPS Server</option>
-        <option value="random">Random Non-Full Server</option>
-        <option value="job">Specific JobId</option>
-      </select>
+              <label class="modal-label" for="drawer-server-mode">Server Join Mode</label>
+              <select id="drawer-server-mode" class="text-input">
+                <option value="default">Default (Auto)</option>
+                <option value="lowest">Lowest Players Server</option>
+                <option value="full">Close to Full Server</option>
+                <option value="lowest-ping">Lowest Ping Server</option>
+                <option value="highest-fps">Highest FPS Server</option>
+                <option value="random">Random Non-Full Server</option>
+                <option value="job">Specific JobId</option>
+              </select>
 
-      <input id="drawer-job-id" class="text-input hidden" type="text" placeholder="Paste Server JobId" />
+              <input id="drawer-job-id" class="text-input hidden" type="text" placeholder="Paste Server JobId" />
 
-      <button id="btn-drawer-join" class="btn-primary lock-full-btn icon-btn" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M8 5v14l11-7z" />
-        </svg>
-        <span>Join Game</span>
-      </button>
+              <button id="btn-drawer-join" class="btn-primary lock-full-btn icon-btn" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                <span>Join Game</span>
+              </button>
 
-      <button id="btn-drawer-load-servers" class="btn-secondary lock-full-btn" type="button">
-        Refresh Live Servers
-      </button>
+              <button id="btn-drawer-load-servers" class="btn-secondary lock-full-btn" type="button">
+                Refresh Live Servers
+              </button>
 
-      <div class="launcher-server-list" id="launcher-server-list"></div>
-    </aside>
-  </div>
-</section>
-
-
-        <!-- TAB 2: Games & Server Browser -->
-        <section id="tab-games" class="tab-panel">
-          <div class="section-header">
-            <h2>Game & Server Browser</h2>
-            <span class="queue-pill" id="selected-acc-pill">Selected: None</span>
+              <div class="launcher-server-list" id="launcher-server-list"></div>
+            </aside>
           </div>
-          <div class="filter-bar">
-            <input id="input-browser-placeid" class="search-input" type="text" placeholder="Enter PlaceId (e.g. 2753915549)" />
-            <select id="select-server-sort" class="num-input" style="width:140px;">
-              <option value="Asc">Lowest Players</option>
-              <option value="Desc">Close to Full</option>
-            </select>
-            <button id="btn-fetch-servers" class="btn-primary" type="button">Find Servers</button>
-          </div>
-          <div id="server-list" class="settings-grid"></div>
         </section>
 
-        <!-- TAB 3: Anti Afk/Idle -->
+        <!-- TAB 2: Anti Afk/Idle -->
         <section id="tab-antiafk" class="tab-panel">
           <div class="section-header">
             <h2>Anti Afk/Idle</h2>
           </div>
           <div class="settings-grid">
-<div class="setting-card">
-  <div>
-    <div class="setting-title">Minimize to Tray on Close</div>
-    <div class="setting-desc">Hide RoFarm to the Windows system tray when clicking X instead of quitting.</div>
-  </div>
-  <button class="switch active" id="setting-minimize-tray" type="button" data-setting="minimizeToTray" aria-pressed="true"></button>
-</div>
-
-
             <div class="setting-card">
               <div>
                 <div class="setting-title">Auto Spacebar</div>
@@ -312,10 +279,10 @@
           </div>
         </section>
 
-        <!-- TAB 4: Themes & Background -->
+        <!-- TAB 3: Themes & Background -->
         <section id="tab-themes" class="tab-panel">
           <div class="section-header">
-            <h2>Themes & Background</h2>
+            <h2>Themes &amp; Background</h2>
             <button
               class="btn-secondary"
               id="btn-reset-theme"
@@ -375,7 +342,7 @@
             <div class="setting-card">
               <div>
                 <div class="setting-title">Accent Color</div>
-                <div class="setting-desc">Highlight color for active tabs, buttons & drags.</div>
+                <div class="setting-desc">Highlight color for active tabs, buttons &amp; drags.</div>
               </div>
               <div class="accent-dots" id="accent-dots">
                 <button type="button" class="accent-dot active" data-color="#2563eb" style="background:#2563eb"></button>
@@ -433,123 +400,131 @@
             <div class="setting-card">
               <div>
                 <div class="setting-title">Reduce Motion / Low FX</div>
-                <div class="setting-desc">Pause gradient motion & blur to save CPU/GPU while farming.</div>
+                <div class="setting-desc">Pause gradient motion &amp; blur to save CPU/GPU while farming.</div>
               </div>
               <button class="switch" id="toggle-low-fx" type="button" aria-pressed="false"></button>
             </div>
           </div>
         </section>
 
-        <!-- TAB 5: Settings -->
+        <!-- TAB 4: Settings -->
         <section id="tab-settings" class="tab-panel">
           <!-- Automation & Supervisor Controls -->
-<div class="settings-section">
-  <h3 class="settings-heading">Watchdog &amp; Auto-Rejoin</h3>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Watchdog &amp; Auto-Rejoin</div>
-      <div class="setting-desc">Detect kicks/errors via log tail + frame check and rejoin with backoff</div>
-    </div>
-    <button class="switch" type="button" data-setting="watchdogEnabled" aria-pressed="false"></button>
-  </div>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Heartbeat Grace (sec)</div>
-      <div class="setting-desc">Seconds before a missing in-game heartbeat triggers confirmation</div>
-    </div>
-    <input class="num-input" id="input-heartbeat-grace" type="number" min="15" max="300" value="60" />
-  </div>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Stable Reset Window (sec)</div>
-      <div class="setting-desc">Reset rejoin backoff once alive &amp; in-game for this long</div>
-    </div>
-    <input class="num-input" id="input-stable-reset" type="number" min="30" max="600" value="90" />
-  </div>
-</div>
+          <div class="settings-section">
+            <h3 class="settings-heading">Watchdog &amp; Auto-Rejoin</h3>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Watchdog &amp; Auto-Rejoin</div>
+                <div class="setting-desc">Detect kicks/errors via log tail + frame check and rejoin with backoff</div>
+              </div>
+              <button class="switch" type="button" data-setting="watchdogEnabled" aria-pressed="false"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Heartbeat Grace (sec)</div>
+                <div class="setting-desc">Seconds before a missing in-game heartbeat triggers confirmation</div>
+              </div>
+              <input class="num-input" id="input-heartbeat-grace" type="number" min="15" max="300" value="60" />
+            </div>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Stable Reset Window (sec)</div>
+                <div class="setting-desc">Reset rejoin backoff once alive &amp; in-game for this long</div>
+              </div>
+              <input class="num-input" id="input-stable-reset" type="number" min="30" max="600" value="90" />
+            </div>
+          </div>
 
-<div class="settings-section">
-  <h3 class="settings-heading">Anti-AFK Pass</h3>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Click Anchor</div>
-      <div class="setting-desc">9-point anchor inside the Roblox client window</div>
-    </div>
-    <select class="select-input" id="select-afk-anchor">
-      <option value="top-left">Top Left</option>
-      <option value="top-center">Top Center</option>
-      <option value="top-right">Top Right</option>
-      <option value="middle-left">Middle Left</option>
-      <option value="center">Center</option>
-      <option value="middle-right">Middle Right</option>
-      <option value="bottom-left" selected>Bottom Left</option>
-      <option value="bottom-center">Bottom Center</option>
-      <option value="bottom-right">Bottom Right</option>
-    </select>
-  </div>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Edge Margin (px)</div>
-      <div class="setting-desc">Safe inset from window borders</div>
-    </div>
-    <input class="num-input" id="input-afk-margin" type="number" min="0" max="120" value="16" />
-  </div>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Block User Input During Pass</div>
-      <div class="setting-desc">Briefly lock mouse/keyboard (auto-restored via RAII guard)</div>
-    </div>
-    <button class="switch" type="button" data-setting="afkBlockInput" aria-pressed="false"></button>
-  </div>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Send to Back After Pass</div>
-      <div class="setting-desc">Push window to HWND_BOTTOM after clicking</div>
-    </div>
-    <button class="switch" type="button" data-setting="afkSendToBack" aria-pressed="false"></button>
-  </div>
-</div>
+          <div class="settings-section">
+            <h3 class="settings-heading">Anti-AFK Pass</h3>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Click Anchor</div>
+                <div class="setting-desc">9-point anchor inside the Roblox client window</div>
+              </div>
+              <select class="select-input" id="select-afk-anchor">
+                <option value="top-left">Top Left</option>
+                <option value="top-center">Top Center</option>
+                <option value="top-right">Top Right</option>
+                <option value="middle-left">Middle Left</option>
+                <option value="center">Center</option>
+                <option value="middle-right">Middle Right</option>
+                <option value="bottom-left" selected>Bottom Left</option>
+                <option value="bottom-center">Bottom Center</option>
+                <option value="bottom-right">Bottom Right</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Edge Margin (px)</div>
+                <div class="setting-desc">Safe inset from window borders</div>
+              </div>
+              <input class="num-input" id="input-afk-margin" type="number" min="0" max="120" value="16" />
+            </div>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Block User Input During Pass</div>
+                <div class="setting-desc">Briefly lock mouse/keyboard (auto-restored via RAII guard)</div>
+              </div>
+              <button class="switch" type="button" data-setting="afkBlockInput" aria-pressed="false"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Send to Back After Pass</div>
+                <div class="setting-desc">Push window to HWND_BOTTOM after clicking</div>
+              </div>
+              <button class="switch" type="button" data-setting="afkSendToBack" aria-pressed="false"></button>
+            </div>
+          </div>
 
-<div class="settings-section">
-  <h3 class="settings-heading">Performance &amp; Windows</h3>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Hard CPU Cap per Client</div>
-      <div class="setting-desc">Job Object hard cap (0.5% – 12.5% per client)</div>
-    </div>
-    <div class="inline-control">
-      <input class="num-input small" id="input-cpu-cap-pct" type="number" min="0.5" max="12.5" step="0.5" value="5.0" />
-      <span class="unit-label">%</span>
-      <button class="switch" type="button" data-setting="perfHardCpuCap" aria-pressed="false"></button>
-    </div>
-  </div>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Core Splitting</div>
-      <div class="setting-desc">Assign contiguous logical-core affinity chunks across PIDs</div>
-    </div>
-    <button class="switch" type="button" data-setting="perfCoreSplit" aria-pressed="false"></button>
-  </div>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Hide Title Bars</div>
-      <div class="setting-desc">Strip WS_CAPTION / WS_THICKFRAME (restored on exit)</div>
-    </div>
-    <button class="switch" type="button" data-setting="framingHideTitleBars" aria-pressed="false"></button>
-  </div>
-  <div class="setting-row">
-    <div class="setting-meta">
-      <div class="setting-title">Background Parking</div>
-      <div class="setting-desc">Park unfocused clients off-screen &amp; hide taskbar buttons</div>
-    </div>
-    <button class="switch" type="button" data-setting="parkingEnabled" aria-pressed="false"></button>
-  </div>
-</div>
+          <div class="settings-section">
+            <h3 class="settings-heading">Performance &amp; Windows</h3>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Hard CPU Cap per Client</div>
+                <div class="setting-desc">Job Object hard cap (0.5% – 12.5% per client)</div>
+              </div>
+              <div class="inline-control">
+                <input class="num-input small" id="input-cpu-cap-pct" type="number" min="0.5" max="12.5" step="0.5" value="5.0" />
+                <span class="unit-label">%</span>
+                <button class="switch" type="button" data-setting="perfHardCpuCap" aria-pressed="false"></button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Core Splitting</div>
+                <div class="setting-desc">Assign contiguous logical-core affinity chunks across PIDs</div>
+              </div>
+              <button class="switch" type="button" data-setting="perfCoreSplit" aria-pressed="false"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Hide Title Bars</div>
+                <div class="setting-desc">Strip WS_CAPTION / WS_THICKFRAME (restored on exit)</div>
+              </div>
+              <button class="switch" type="button" data-setting="framingHideTitleBars" aria-pressed="false"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <div class="setting-title">Background Parking</div>
+                <div class="setting-desc">Park unfocused clients off-screen &amp; hide taskbar buttons</div>
+              </div>
+              <button class="switch" type="button" data-setting="parkingEnabled" aria-pressed="false"></button>
+            </div>
+          </div>
 
           <div class="section-header">
             <h2>Settings</h2>
           </div>
           <div class="settings-grid">
+            <div class="setting-card">
+              <div>
+                <div class="setting-title">Minimize to Tray on Close</div>
+                <div class="setting-desc">Hide RoFarm to the Windows system tray when clicking X instead of quitting.</div>
+              </div>
+              <button class="switch active" id="setting-minimize-tray" type="button" data-setting="minimizeToTray" aria-pressed="true"></button>
+            </div>
+
             <div class="setting-card">
               <div>
                 <div class="setting-title">Mute All Clients</div>
@@ -577,7 +552,7 @@
             <div class="setting-card">
               <div>
                 <div class="setting-title">Resource Optimization</div>
-                <div class="setting-desc">Lower CPU priority & trim RAM on unfocused RobloxPlayerBeta.exe clients every 10s.</div>
+                <div class="setting-desc">Lower CPU priority &amp; trim RAM on unfocused RobloxPlayerBeta.exe clients every 10s.</div>
               </div>
               <button class="switch" type="button" data-setting="optimize" aria-pressed="false"></button>
             </div>
@@ -634,86 +609,55 @@
           </div>
         </section>
       </main>
-
-      <!-- Side Individual Launcher Drawer -->
-      <aside class="side-drawer" id="individual-drawer" aria-hidden="true">
-        <div class="drawer-head">
-          <div>
-            <strong id="drawer-acc-name">Select Account</strong>
-            <div class="setting-desc" id="drawer-acc-user">@username</div>
-          </div>
-          <button id="btn-close-drawer" class="win-btn" type="button">✕</button>
-        </div>
-
-        <label class="modal-label">PlaceId or Game URL</label>
-        <input id="drawer-place-id" class="text-input" type="text" placeholder="PlaceId (e.g. 2753915549)" />
-
-        <label class="modal-label">Server Join Mode</label>
-        <select id="drawer-server-mode" class="text-input">
-          <option value="default">Default (Auto)</option>
-          <option value="lowest">Lowest Players Server</option>
-          <option value="full">Close to Full Server</option>
-          <option value="lowest-ping">Lowest Ping Server</option>
-          <option value="highest-fps">Highest FPS Server</option>
-          <option value="random">Random Non-Full Server</option>
-          <option value="job">Specific JobId</option>
-        </select>
-
-        <input id="drawer-job-id" class="text-input hidden" type="text" placeholder="Paste Server JobId" />
-
-        <button id="btn-drawer-join" class="btn-primary lock-full-btn" type="button">▶ Join Game</button>
-        <button id="btn-drawer-browse" class="btn-secondary lock-full-btn" type="button">Browse Servers for This Place</button>
-      </aside>
     </div>
 
     <!-- Cursor-Following Hover Info Card -->
     <div class="hover-tooltip" id="hover-tooltip" aria-hidden="true"></div>
 
     <!-- Right-Click Context Menu for Accounts (SVG Icons) -->
-<div class="context-menu" id="account-context-menu" aria-hidden="true">
-  <button type="button" data-action="open-profile">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" />
-    </svg>
-    <span>Open Browser Profile</span>
-  </button>
-  <button type="button" data-action="copy-id">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-    <span>Copy UserId</span>
-  </button>
-  <button type="button" data-action="copy-user">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-    <span>Copy @Username</span>
-  </button>
-  <button type="button" data-action="unassign">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <path d="M9 14L4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" />
-    </svg>
-    <span>Unassign All Groups</span>
-  </button>
-  <div class="ctx-divider"></div>
-  <button type="button" class="danger" data-action="delete">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
-    </svg>
-    <span>Delete Account</span>
-  </button>
-</div>
+    <div class="context-menu" id="account-context-menu" aria-hidden="true">
+      <button type="button" data-action="open-profile">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" />
+        </svg>
+        <span>Open Browser Profile</span>
+      </button>
+      <button type="button" data-action="copy-id">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+        <span>Copy UserId</span>
+      </button>
+      <button type="button" data-action="copy-user">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+        <span>Copy @Username</span>
+      </button>
+      <button type="button" data-action="unassign">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 14L4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+        </svg>
+        <span>Unassign All Groups</span>
+      </button>
+      <div class="ctx-divider"></div>
+      <button type="button" class="danger" data-action="delete">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+        </svg>
+        <span>Delete Account</span>
+      </button>
+    </div>
 
-<!-- Right-Click Context Menu for Games -->
-<div class="context-menu" id="game-context-menu" aria-hidden="true">
-  <button type="button" data-action="copy-game-id">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-    <span>Copy Game ID (PlaceId)</span>
-  </button>
-</div>
-
+    <!-- Right-Click Context Menu for Games -->
+    <div class="context-menu" id="game-context-menu" aria-hidden="true">
+      <button type="button" data-action="copy-game-id">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+        <span>Copy Game ID (PlaceId)</span>
+      </button>
+    </div>
 
     <!-- Toast Notification Container -->
     <div class="toast-container" id="toast-container"></div>
