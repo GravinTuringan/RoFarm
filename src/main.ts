@@ -1665,6 +1665,24 @@ interface CatalogGame {
 let selectedGame: CatalogGame | null = null;
 let ctxTargetGame: CatalogGame | null = null;
 const gameCtxMenu = document.getElementById("game-context-menu")!;
+const gamesRow = document.getElementById("games-row");
+
+gamesRow?.addEventListener(
+  "wheel",
+  (e: WheelEvent) => {
+    // Only intercept when there is actually horizontal overflow to scroll
+    if (gamesRow.scrollWidth <= gamesRow.clientWidth) return;
+
+    // Redirect vertical wheel delta to horizontal scroll
+    const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (delta !== 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      gamesRow.scrollLeft += delta;
+    }
+  },
+  { passive: false }
+);
 
 function hideGameContextMenu() {
   gameCtxMenu.classList.remove("open");
@@ -1821,3 +1839,168 @@ if (settingsState.autoUpdateRoblox) {
 if (!hadSaved) {
   fetchAndRender([1, 156, 261, 119729064]);
 }
+// === Self-Contained Live Games Catalog Search ===
+(() => {
+  const getInvoke = () =>
+    (window as any).__TAURI__?.core?.invoke as
+      | (<T>(cmd: string, args?: Record<string, unknown>) => Promise<T>)
+      | undefined;
+
+  type CatalogGameItem = {
+    universe_id: number;
+    place_id: number;
+    name: string;
+    creator: string;
+    playing: number;
+    thumbnail_url: string;
+  };
+
+  const gamesRow = document.getElementById("games-row");
+  const catalogInput = document.getElementById("input-catalog-search") as HTMLInputElement | null;
+  const catalogBtn = document.getElementById("btn-search-catalog");
+
+  if (!gamesRow || !catalogInput) return;
+
+  let searchTimer: number | undefined;
+  let requestSeq = 0;
+
+  // Redirect vertical mouse wheel to horizontal scroll inside #games-row
+  gamesRow.addEventListener(
+    "wheel",
+    (e: WheelEvent) => {
+      if (gamesRow.scrollWidth <= gamesRow.clientWidth) return;
+      const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (delta !== 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        gamesRow.scrollLeft += delta;
+      }
+    },
+    { passive: false }
+  );
+
+  function renderSkeletons(count = 6) {
+    gamesRow!.innerHTML = Array.from({ length: count })
+      .map(
+        () => `
+        <div class="game-card skeleton" aria-hidden="true">
+          <div class="skeleton-box skeleton-thumb"></div>
+          <div class="game-card-body">
+            <div class="skeleton-box skeleton-line"></div>
+            <div class="skeleton-box skeleton-line short"></div>
+          </div>
+        </div>`
+      )
+      .join("");
+  }
+
+  function escapeHtml(text: string): string {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function renderGameCards(games: CatalogGameItem[]) {
+    if (!games.length) {
+      gamesRow!.innerHTML = `<div class="setting-desc" style="padding: 12px;">No games found.</div>`;
+      return;
+    }
+
+    gamesRow!.innerHTML = games
+      .map((g) => {
+        const safeName = escapeHtml(g.name);
+        const safeCreator = escapeHtml(g.creator || "Roblox");
+        const safeThumb = escapeHtml(g.thumbnail_url || "");
+        const players = Number(g.playing || 0).toLocaleString();
+        return `
+          <div class="game-card" data-place-id="${g.place_id}" data-game-name="${safeName}" data-game-thumb="${safeThumb}">
+            <img src="${safeThumb}" alt="${safeName}" loading="lazy" />
+            <div class="game-card-body">
+              <div class="marquee-viewport">
+                <div class="marquee-track">
+                  <span class="game-card-title">${safeName}</span>
+                  <span class="game-card-title" aria-hidden="true">${safeName}</span>
+                </div>
+              </div>
+              <div class="game-card-meta">${players} playing • ${safeCreator}</div>
+            </div>
+          </div>`;
+      })
+      .join("");
+
+    // Mark titles that actually overflow so only long names scroll
+    gamesRow!.querySelectorAll<HTMLElement>(".marquee-viewport").forEach((vp) => {
+      const first = vp.querySelector<HTMLElement>(".game-card-title");
+      if (first && first.scrollWidth > vp.clientWidth) {
+        vp.classList.add("is-overflowing");
+      }
+    });
+
+    // Clicking a game card updates the right-side Individual Launcher
+    gamesRow!.querySelectorAll<HTMLElement>(".game-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        gamesRow!.querySelectorAll(".game-card.selected").forEach((el) => el.classList.remove("selected"));
+        card.classList.add("selected");
+
+        const placeId = card.dataset.placeId || "";
+        const name = card.dataset.gameName || "Game";
+        const thumb = card.dataset.gameThumb || "";
+
+        const placeInput = document.getElementById("drawer-place-id") as HTMLInputElement | null;
+        const preview = document.getElementById("selected-game-preview");
+        const previewImg = document.getElementById("selected-game-thumb") as HTMLImageElement | null;
+        const previewName = document.getElementById("selected-game-name");
+        const previewId = document.getElementById("selected-game-id");
+
+        if (placeInput) placeInput.value = placeId;
+        if (preview) preview.classList.remove("hidden");
+        if (previewImg && thumb) previewImg.src = thumb;
+        if (previewName) previewName.textContent = name;
+        if (previewId) previewId.textContent = `PlaceId: ${placeId}`;
+      });
+    });
+  }
+
+  async function runCatalogSearch(rawQuery: string) {
+    const invoke = getInvoke();
+    if (!invoke) return;
+
+    const reqId = ++requestSeq;
+    renderSkeletons(6);
+
+    try {
+      const games = await invoke<CatalogGameItem[]>("search_roblox_games", {
+        query: rawQuery.trim(),
+        limit: 20,
+      });
+      if (reqId !== requestSeq) return;
+      renderGameCards(games);
+    } catch {
+      if (reqId !== requestSeq) return;
+      gamesRow!.innerHTML = `<div class="setting-desc" style="padding: 12px;">Failed to load games.</div>`;
+    }
+  }
+
+  catalogInput.addEventListener("input", () => {
+    window.clearTimeout(searchTimer);
+    renderSkeletons(6);
+    searchTimer = window.setTimeout(() => {
+      void runCatalogSearch(catalogInput.value);
+    }, 300);
+  });
+
+  catalogInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      window.clearTimeout(searchTimer);
+      void runCatalogSearch(catalogInput.value);
+    }
+  });
+
+  catalogBtn?.addEventListener("click", () => {
+    window.clearTimeout(searchTimer);
+    void runCatalogSearch(catalogInput.value);
+  });
+
+  // Load initial games on startup
+  void runCatalogSearch("");
+})();

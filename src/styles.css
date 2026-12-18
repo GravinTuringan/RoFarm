@@ -1363,14 +1363,16 @@ body.low-fx .bg-layer {
 .cards-scroll-row {
   display: flex;
   flex-direction: row;
-  gap: 14px;
-  padding: 12px 16px 18px;
+  gap: 12px;
+  padding: 10px 14px 14px;
   overflow-x: auto;
-  overflow-y: visible;
+  overflow-y: hidden;
   scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
   scrollbar-gutter: stable;
   box-sizing: border-box;
 }
+
 
 .games-row::-webkit-scrollbar,
 .cards-scroll-row::-webkit-scrollbar {
@@ -1382,20 +1384,20 @@ body.low-fx .bg-layer {
   background: #6b728044;
   border-radius: 999px;
 }
-
 .game-card {
-  flex: 0 0 clamp(190px, 24vw, 260px);
+  flex: 0 0 132px; /* compact card width instead of clamp(190px, 24vw, 260px) */
   min-width: 0;
   background: rgba(var(--card-rgb), var(--card-alpha));
   border: 1.5px solid var(--border-card);
   border-radius: 12px;
-  padding: 12px;
+  padding: 8px;
   cursor: pointer;
   scroll-snap-align: start;
   box-sizing: border-box;
   overflow: hidden;
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
+
 
 .game-card:hover {
   transform: translateY(-2px);
@@ -1406,14 +1408,16 @@ body.low-fx .bg-layer {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
+
 .game-card img {
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 10px;
+  border-radius: 8px;
   object-fit: cover;
   display: block;
   background: var(--bg-pill);
 }
+
 
 .game-card-body {
   min-width: 0;
@@ -1656,4 +1660,43 @@ body.low-fx .bg-layer {
 .unit-label {
   font-size: 0.78rem;
   color: var(--text-muted);
+}
+/* Skeleton Loading Cards for Games Catalog */
+.game-card.skeleton {
+  pointer-events: none;
+  cursor: default;
+}
+
+.skeleton-box {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--bg-pill) 25%,
+    color-mix(in srgb, var(--text-muted) 18%, var(--bg-pill)) 50%,
+    var(--bg-pill) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.2s ease-in-out infinite;
+}
+
+.skeleton-thumb {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.skeleton-line {
+  height: 11px;
+  margin-top: 8px;
+  border-radius: 6px;
+}
+
+.skeleton-line.short {
+  width: 62%;
+  height: 9px;
+  margin-top: 5px;
+}
+
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }

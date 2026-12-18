@@ -569,7 +569,21 @@ impl PerfManager {
             let cores = std::thread::available_parallelism()
                 .map(|n| n.get())
                 .unwrap_or(1);
-            let _ = split_core_masks(cores, alive_pids.len());
+            let masks = split_core_masks(cores, alive_pids.len());
+            #[cfg(target_os = "windows")]
+            for (&pid, &mask) in alive_pids.iter().zip(masks.iter()) {
+                unsafe {
+                    use windows_sys::Win32::Foundation::CloseHandle;
+                    use windows_sys::Win32::System::Threading::{
+                        OpenProcess, SetProcessAffinityMask, PROCESS_SET_INFORMATION,
+                    };
+                    let h = OpenProcess(PROCESS_SET_INFORMATION, 0, pid);
+                    if !h.is_null() {
+                        SetProcessAffinityMask(h, mask);
+                        CloseHandle(h);
+                    }
+                }
+            }
         }
     }
 }
@@ -625,6 +639,117 @@ impl Drop for BlockInputGuard {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn send_afk_input_to_window(
+    hwnd: isize,
+    anchor: Anchor,
+    margin_px: i32,
+    send_space: bool,
+    restore_focus_cursor: bool,
+    send_to_back: bool,
+) {
+    use windows_sys::Win32::Foundation::{POINT, RECT};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP,
+        MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEINPUT, VK_SPACE,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetCursorPos, GetForegroundWindow, GetWindowRect, SetCursorPos, SetForegroundWindow,
+        SetWindowPos, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    };
+
+    unsafe {
+        let h = hwnd as *mut _;
+        let prev_fg = GetForegroundWindow();
+        let mut prev_cursor = POINT { x: 0, y: 0 };
+        let _ = GetCursorPos(&mut prev_cursor);
+
+        let mut rect = RECT {
+            left: 0,
+            top: 0,
+            right: 800,
+            bottom: 600,
+        };
+        if GetWindowRect(h, &mut rect) == 0 {
+            return;
+        }
+
+        let (x, y) = compute_anchor_point(rect.left, rect.top, rect.right, rect.bottom, anchor, margin_px);
+        let _ = SetForegroundWindow(h);
+        std::thread::sleep(Duration::from_millis(60));
+        let _ = SetCursorPos(x, y);
+
+        let mouse_down = INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 {
+                mi: MOUSEINPUT {
+                    dx: 0,
+                    dy: 0,
+                    mouseData: 0,
+                    dwFlags: MOUSEEVENTF_LEFTDOWN,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        let mouse_up = INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 {
+                mi: MOUSEINPUT {
+                    dx: 0,
+                    dy: 0,
+                    mouseData: 0,
+                    dwFlags: MOUSEEVENTF_LEFTUP,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        let click_inputs = [mouse_down, mouse_up];
+        SendInput(2, click_inputs.as_ptr(), std::mem::size_of::<INPUT>() as i32);
+
+        if send_space {
+            std::thread::sleep(Duration::from_millis(50));
+            let key_down = INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: VK_SPACE,
+                        wScan: 0,
+                        dwFlags: 0,
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            };
+            let key_up = INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: VK_SPACE,
+                        wScan: 0,
+                        dwFlags: KEYEVENTF_KEYUP,
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            };
+            let key_inputs = [key_down, key_up];
+            SendInput(2, key_inputs.as_ptr(), std::mem::size_of::<INPUT>() as i32);
+        }
+
+        if send_to_back {
+            SetWindowPos(h, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        if restore_focus_cursor {
+            let _ = SetCursorPos(prev_cursor.x, prev_cursor.y);
+            if !prev_fg.is_null() {
+                let _ = SetForegroundWindow(prev_fg);
+            }
+        }
+    }
+}
+
 fn compute_backoff_secs(attempt: u32) -> u64 {
     BACKOFF_STEPS_SECS[(attempt as usize).min(BACKOFF_STEPS_SECS.len() - 1)]
 }
@@ -653,7 +778,7 @@ fn parse_log_line(line: &str) -> (bool, Option<String>) {
     (false, None)
 }
 
-fn scan_latest_player_log_error() -> (bool, Option<String>) {
+fn scan_player_log_error_for_launch(last_joined_at_secs: u64) -> (bool, Option<String>) {
     let Ok(local_app_data) = std::env::var("LOCALAPPDATA") else {
         return (false, None);
     };
@@ -661,17 +786,34 @@ fn scan_latest_player_log_error() -> (bool, Option<String>) {
     let Ok(entries) = std::fs::read_dir(&log_dir) else {
         return (false, None);
     };
-    let Some(entry) = entries
+    let best = entries
         .flatten()
         .filter(|e| {
             let n = e.file_name().to_string_lossy().to_ascii_lowercase();
             n.contains("player") && n.ends_with(".log")
         })
-        .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok())
-    else {
+        .filter_map(|e| {
+            let meta = e.metadata().ok()?;
+            let created = meta
+                .created()
+                .or_else(|_| meta.modified())
+                .ok()?
+                .duration_since(UNIX_EPOCH)
+                .ok()?
+                .as_secs();
+            let diff = created.abs_diff(last_joined_at_secs);
+            if diff <= 120 {
+                Some((diff, e.path()))
+            } else {
+                None
+            }
+        })
+        .min_by_key(|(diff, _)| *diff);
+
+    let Some((_, log_path)) = best else {
         return (false, None);
     };
-    let Ok(content) = std::fs::read_to_string(entry.path()) else {
+    let Ok(content) = std::fs::read_to_string(log_path) else {
         return (false, None);
     };
     for line in content.lines().rev().take(40) {
@@ -1479,7 +1621,28 @@ pub fn run() {
                             let _ = w.set_focus();
                         }
                     }
-                    "quit" => app.exit(0),
+                    "quit" => {
+                        let state = app.state::<SharedAutomation>();
+                        let parked_hwnds: Vec<isize> = state
+                            .parked
+                            .lock()
+                            .map(|s| s.iter().copied().collect())
+                            .unwrap_or_default();
+                        for hwnd in parked_hwnds {
+                            #[cfg(target_os = "windows")]
+                            unpark_window(hwnd, 40, 40, &state.parked, &state.popped);
+                        }
+                        let framed_hwnds: Vec<isize> = state
+                            .original_frames
+                            .lock()
+                            .map(|m| m.keys().copied().collect())
+                            .unwrap_or_default();
+                        for hwnd in framed_hwnds {
+                            #[cfg(target_os = "windows")]
+                            restore_frame(hwnd, &state.original_frames);
+                        }
+                        app.exit(0);
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, e| {
@@ -1545,14 +1708,7 @@ pub fn run() {
                         let _ = handle.emit("afk:pass_started", cfg.afk_anchor);
                         #[cfg(target_os = "windows")]
                         let _ig = BlockInputGuard::engage(cfg.afk_block_input);
-                        let _pt = compute_anchor_point(
-                            0,
-                            0,
-                            800,
-                            600,
-                            cfg.afk_anchor,
-                            cfg.afk_margin_px,
-                        );
+
                         let hwnds: Vec<isize> = state
                             .parked
                             .lock()
@@ -1562,7 +1718,16 @@ pub fn run() {
                             #[cfg(target_os = "windows")]
                             {
                                 unpark_window(hwnd, 40, 40, &state.parked, &state.popped);
-                                std::thread::sleep(Duration::from_millis(250));
+                                std::thread::sleep(Duration::from_millis(180));
+                                send_afk_input_to_window(
+                                    hwnd,
+                                    cfg.afk_anchor,
+                                    cfg.afk_margin_px,
+                                    cfg.afk_send_space,
+                                    cfg.afk_restore_focus_cursor,
+                                    cfg.afk_send_to_back,
+                                );
+                                std::thread::sleep(Duration::from_millis(120));
                                 if cfg.parking_enabled {
                                     park_window(hwnd, &state.parked, &state.popped);
                                 }
@@ -1578,7 +1743,6 @@ pub fn run() {
                             .lock()
                             .map(|m| m.iter().map(|(&p, t)| (p, t.clone())).collect())
                             .unwrap_or_default();
-                        let (log_err, log_code) = scan_latest_player_log_error();
                         let now = Instant::now();
                         let now_secs = SystemTime::now()
                             .duration_since(UNIX_EPOCH)
@@ -1586,6 +1750,11 @@ pub fn run() {
                             .as_secs();
                         for (pid, target) in targets {
                             let alive = is_pid_alive(pid);
+                            let (log_err, log_code) = if alive {
+                                scan_player_log_error_for_launch(target.last_joined_at)
+                            } else {
+                                (false, None)
+                            };
                             if alive {
                                 supervisor.reset_if_stable(
                                     target.account_id,
@@ -1599,7 +1768,7 @@ pub fn run() {
                                 has_window: alive,
                                 in_game: alive && !log_err,
                                 error_matched: !alive || log_err,
-                                last_error_code: log_code.clone(),
+                                last_error_code: log_code,
                             };
                             if supervisor.record_snapshot(
                                 &snap,
