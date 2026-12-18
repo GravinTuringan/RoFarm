@@ -167,15 +167,6 @@ interface GameInfo {
   banner_url: string;
 }
 
-interface CatalogGame {
-  universe_id: number;
-  place_id: number;
-  name: string;
-  creator: string;
-  playing: number;
-  thumbnail_url: string;
-}
-
 interface RobloxVersionInfo {
   version: string;
   client_version_upload: string;
@@ -232,9 +223,19 @@ interface ThemeConfig {
   lowFx: boolean;
 }
 
-// Clean real-data state (no mock accounts or mock groups)
 const accounts = new Map<number, AccountState>();
-let groups: GroupState[] = [];
+let groups: GroupState[] = [
+  {
+    id: "farming",
+    name: "Farming",
+    desc: "This is account for farming in the Anime Pixel Legends",
+    placeTarget: "PlaceId: 123456789",
+    bannerUrl: "",
+    gridSize: "3x3",
+    maxCapacity: 9,
+    autoRejoin: true,
+  },
+];
 
 const settingsState: Record<string, boolean> = {
   muteAll: false,
@@ -244,7 +245,7 @@ const settingsState: Record<string, boolean> = {
   antiAfkClick: false,
   antiAfkSpace: false,
   autoUpdateRoblox: false,
-  minimizeToTray: true,
+    minimizeToTray: false,
 };
 
 const numericSettings: Record<string, number> = {
@@ -261,7 +262,6 @@ let selectedGrid: GridSize = "2x2";
 let selectedMax = 4;
 let queueRunning = false;
 let selectedAccountId: number | null = null;
-let selectedGame: CatalogGame | null = null;
 let addAccountMode: "login" | "cookies" = "login";
 let optimizeInterval: number | null = null;
 
@@ -333,8 +333,9 @@ document.querySelectorAll<HTMLButtonElement>(".switch[data-setting]").forEach((s
       syncOptimizationLoop();
     }
     if (key === "minimizeToTray") {
-      invoke("set_minimize_to_tray", { enabled: active }).catch(() => {});
-    }
+  invoke("set_minimize_to_tray", { enabled: active }).catch(() => {});
+}
+
     saveState();
   });
 });
@@ -421,7 +422,6 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
     hideContextMenu();
-    hideGameContextMenu();
   }
 });
 
@@ -491,20 +491,13 @@ function applyCustomTheme() {
   document.querySelectorAll<HTMLButtonElement>(".accent-dot").forEach((d) => {
     d.classList.toggle("active", d.dataset.color === themeConfig.accent);
   });
-  const patternEl = document.getElementById("select-bg-pattern") as HTMLSelectElement | null;
-  if (patternEl) patternEl.value = themeConfig.pattern;
-  const blurEl = document.getElementById("range-bg-blur") as HTMLInputElement | null;
-  if (blurEl) blurEl.value = String(themeConfig.blur);
-  const blurVal = document.getElementById("val-bg-blur");
-  if (blurVal) blurVal.textContent = `${themeConfig.blur}px`;
-  const dimEl = document.getElementById("range-bg-dim") as HTMLInputElement | null;
-  if (dimEl) dimEl.value = String(themeConfig.dim);
-  const dimVal = document.getElementById("val-bg-dim");
-  if (dimVal) dimVal.textContent = `${themeConfig.dim}%`;
-  const opEl = document.getElementById("range-card-opacity") as HTMLInputElement | null;
-  if (opEl) opEl.value = String(themeConfig.cardOpacity);
-  const opVal = document.getElementById("val-card-opacity");
-  if (opVal) opVal.textContent = `${themeConfig.cardOpacity}%`;
+  (document.getElementById("select-bg-pattern") as HTMLSelectElement).value = themeConfig.pattern;
+  (document.getElementById("range-bg-blur") as HTMLInputElement).value = String(themeConfig.blur);
+  (document.getElementById("val-bg-blur") as HTMLElement).textContent = `${themeConfig.blur}px`;
+  (document.getElementById("range-bg-dim") as HTMLInputElement).value = String(themeConfig.dim);
+  (document.getElementById("val-bg-dim") as HTMLElement).textContent = `${themeConfig.dim}%`;
+  (document.getElementById("range-card-opacity") as HTMLInputElement).value = String(themeConfig.cardOpacity);
+  (document.getElementById("val-card-opacity") as HTMLElement).textContent = `${themeConfig.cardOpacity}%`;
   const lowFxBtn = document.getElementById("toggle-low-fx");
   lowFxBtn?.classList.toggle("active", themeConfig.lowFx);
   lowFxBtn?.setAttribute("aria-pressed", String(themeConfig.lowFx));
@@ -628,10 +621,10 @@ function saveState() {
   }
 }
 
-function loadState() {
+function loadState(): boolean {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
+    if (!raw) return false;
     const data = JSON.parse(raw);
 
     if (Array.isArray(data.groups)) groups = data.groups;
@@ -669,14 +662,13 @@ function loadState() {
     }
 
     if (typeof data.activeTab === "string") {
-      const targetTab = document.querySelector<HTMLButtonElement>(`.tab-btn[data-tab="${data.activeTab}"]`);
-      if (targetTab) {
-        activeTab = data.activeTab;
-        targetTab.click();
-      }
+      activeTab = data.activeTab;
+      document.querySelector<HTMLButtonElement>(`.tab-btn[data-tab="${activeTab}"]`)?.click();
     }
+
+    return accounts.size > 0;
   } catch {
-    // ignore corrupt state
+    return false;
   }
 }
 
@@ -812,94 +804,7 @@ const peopleIconSvg = `
   </svg>
 `;
 
-// Games Catalog & Right-Click Context Menu
-let ctxTargetGame: CatalogGame | null = null;
-const gameCtxMenu = document.getElementById("game-context-menu");
-
-function hideGameContextMenu() {
-  gameCtxMenu?.classList.remove("open");
-  ctxTargetGame = null;
-}
-window.addEventListener("click", hideGameContextMenu);
-
-gameCtxMenu?.addEventListener("click", (e) => {
-  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
-  if (!btn || !ctxTargetGame) return;
-  if (btn.dataset.action === "copy-game-id") {
-    navigator.clipboard.writeText(String(ctxTargetGame.place_id));
-    showToast(`Copied PlaceId ${ctxTargetGame.place_id}`, "success");
-  }
-  hideGameContextMenu();
-});
-
-function selectCatalogGame(game: CatalogGame) {
-  selectedGame = game;
-  document.querySelectorAll(".game-card").forEach((c) => {
-    c.classList.toggle("selected", Number((c as HTMLElement).dataset.placeId) === game.place_id);
-  });
-
-  const placeInput = document.getElementById("drawer-place-id") as HTMLInputElement | null;
-  if (placeInput) placeInput.value = String(game.place_id);
-
-  const preview = document.getElementById("selected-game-preview");
-  const thumb = document.getElementById("selected-game-thumb") as HTMLImageElement | null;
-  const name = document.getElementById("selected-game-name");
-  const idEl = document.getElementById("selected-game-id");
-
-  if (preview) preview.classList.remove("hidden");
-  if (thumb) thumb.src = game.thumbnail_url;
-  if (name) name.textContent = game.name;
-  if (idEl) idEl.textContent = `PlaceId: ${game.place_id}`;
-}
-
-async function loadCatalogGames(query: string) {
-  const row = document.getElementById("games-row");
-  if (!row) return;
-  row.innerHTML = `<span class="setting-desc">Loading catalog...</span>`;
-
-  try {
-    const games = await invoke<CatalogGame[]>("search_roblox_games", { query, limit: 20 });
-    row.innerHTML = "";
-    games.forEach((g) => {
-      const card = document.createElement("div");
-      card.className = `game-card ${selectedGame?.place_id === g.place_id ? "selected" : ""}`;
-      card.dataset.placeId = String(g.place_id);
-      card.innerHTML = `
-        <img src="${g.thumbnail_url}" alt="${g.name}" loading="lazy" />
-        <div class="game-card-title">${g.name}</div>
-        <div class="game-card-meta">${g.playing.toLocaleString()} playing</div>
-      `;
-
-      card.addEventListener("click", () => selectCatalogGame(g));
-      card.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        hideContextMenu();
-        ctxTargetGame = g;
-        if (gameCtxMenu) {
-          gameCtxMenu.style.left = `${e.clientX}px`;
-          gameCtxMenu.style.top = `${e.clientY}px`;
-          gameCtxMenu.classList.add("open");
-        }
-      });
-
-      row.appendChild(card);
-    });
-  } catch (err) {
-    row.innerHTML = `<span class="inline-error">Failed to load games: ${err}</span>`;
-  }
-}
-
-document.getElementById("btn-search-catalog")?.addEventListener("click", () => {
-  const q = (document.getElementById("input-catalog-search") as HTMLInputElement).value;
-  loadCatalogGames(q);
-});
-document.getElementById("input-catalog-search")?.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    loadCatalogGames((e.target as HTMLInputElement).value);
-  }
-});
-
-// Docked Right 30% Individual Launcher
+// Side Individual Launcher & Server Browser
 function selectAccountForLauncher(acc: AccountState) {
   selectedAccountId = acc.id;
   document.querySelectorAll(".account-card").forEach((c) => {
@@ -908,9 +813,17 @@ function selectAccountForLauncher(acc: AccountState) {
 
   const nameEl = document.getElementById("drawer-acc-name");
   const userEl = document.getElementById("drawer-acc-user");
+  const pillEl = document.getElementById("selected-acc-pill");
   if (nameEl) nameEl.textContent = acc.display_name;
   if (userEl) userEl.textContent = `@${acc.username}`;
+  if (pillEl) pillEl.textContent = `Selected: @${acc.username}`;
+
+  document.getElementById("individual-drawer")?.classList.add("open");
 }
+
+document.getElementById("btn-close-drawer")?.addEventListener("click", () => {
+  document.getElementById("individual-drawer")?.classList.remove("open");
+});
 
 document.getElementById("drawer-server-mode")?.addEventListener("change", (e) => {
   const mode = (e.target as HTMLSelectElement).value;
@@ -922,7 +835,7 @@ document.getElementById("btn-drawer-join")?.addEventListener("click", async () =
 
   const placeRaw = (document.getElementById("drawer-place-id") as HTMLInputElement).value;
   const placeId = extractPlaceId(placeRaw);
-  if (!placeId) return showToast("Select a game or enter a valid PlaceId", "error");
+  if (!placeId) return showToast("Enter a valid PlaceId", "error");
 
   const mode = (document.getElementById("drawer-server-mode") as HTMLSelectElement).value;
   let jobId: string | null = null;
@@ -969,34 +882,31 @@ document.getElementById("btn-drawer-join")?.addEventListener("click", async () =
   }
 });
 
-document.getElementById("btn-drawer-load-servers")?.addEventListener("click", async () => {
-  const list = document.getElementById("launcher-server-list");
+async function loadServerBrowser(placeId: number) {
+  const list = document.getElementById("server-list");
   if (!list) return;
-  const raw = (document.getElementById("drawer-place-id") as HTMLInputElement).value;
-  const placeId = extractPlaceId(raw);
-  if (!placeId) return showToast("Select a game or enter a PlaceId", "error");
+  const sortOrder = (document.getElementById("select-server-sort") as HTMLSelectElement).value;
+  list.innerHTML = `<div class="setting-desc">Loading servers for PlaceId ${placeId}...</div>`;
 
-  list.innerHTML = `<span class="setting-desc">Loading servers...</span>`;
   try {
-    const servers = await invoke<PublicServer[]>("get_public_servers", {
-      placeId,
-      sortOrder: "Asc",
-      limit: 15,
-    });
+    const servers = await invoke<PublicServer[]>("get_public_servers", { placeId, sortOrder, limit: 50 });
     list.innerHTML = "";
     if (servers.length === 0) {
-      list.innerHTML = `<span class="setting-desc">No public servers found.</span>`;
+      list.innerHTML = `<div class="setting-desc">No public servers found.</div>`;
       return;
     }
     servers.forEach((s) => {
-      const item = document.createElement("div");
-      item.className = "launcher-server-item";
-      item.innerHTML = `
-        <span><strong>${s.playing}/${s.max_players}</strong> • ${s.ping}ms</span>
+      const card = document.createElement("div");
+      card.className = "setting-card";
+      card.innerHTML = `
+        <div>
+          <div class="setting-title">${s.playing} / ${s.max_players} Players</div>
+          <div class="setting-desc">Ping: ${s.ping}ms • FPS: ${s.fps.toFixed(1)}</div>
+        </div>
         <button class="btn-primary" type="button">Join</button>
       `;
-      item.querySelector("button")?.addEventListener("click", async () => {
-        if (!selectedAccountId) return showToast("Select an account first", "error");
+      card.querySelector("button")?.addEventListener("click", async () => {
+        if (!selectedAccountId) return showToast("Click an account in Manager first", "error");
         const customLauncher = localStorage.getItem(LAUNCHER_PATH_KEY) || null;
         try {
           const msg = await invoke<string>("launch_account_to_server", {
@@ -1010,11 +920,28 @@ document.getElementById("btn-drawer-load-servers")?.addEventListener("click", as
           showToast(`Join failed: ${err}`, "error");
         }
       });
-      list.appendChild(item);
+      list.appendChild(card);
     });
   } catch (err) {
-    list.innerHTML = `<span class="inline-error">Error: ${err}</span>`;
+    list.innerHTML = `<div class="inline-error">Failed to load servers: ${err}</div>`;
   }
+}
+
+document.getElementById("btn-fetch-servers")?.addEventListener("click", () => {
+  const raw = (document.getElementById("input-browser-placeid") as HTMLInputElement).value;
+  const placeId = extractPlaceId(raw);
+  if (!placeId) return showToast("Enter a valid PlaceId", "error");
+  loadServerBrowser(placeId);
+});
+
+document.getElementById("btn-drawer-browse")?.addEventListener("click", () => {
+  const raw = (document.getElementById("drawer-place-id") as HTMLInputElement).value;
+  const placeId = extractPlaceId(raw);
+  if (placeId) {
+    (document.getElementById("input-browser-placeid") as HTMLInputElement).value = String(placeId);
+    loadServerBrowser(placeId);
+  }
+  document.querySelector<HTMLButtonElement>('.tab-btn[data-tab="games"]')?.click();
 });
 
 // Duplicate PlaceId confirmation modal
@@ -1088,7 +1015,7 @@ function hideTooltip() {
   tooltip.classList.remove("visible");
 }
 
-// Right-Click Context Menu for Accounts
+// Right-Click Context Menu
 const ctxMenu = document.getElementById("account-context-menu")!;
 let ctxTargetAcc: AccountState | null = null;
 function hideContextMenu() {
@@ -1103,7 +1030,9 @@ ctxMenu.addEventListener("click", async (e) => {
   const acc = ctxTargetAcc;
   const action = btn.dataset.action;
 
-  if (action === "copy-id") {
+  if (action === "select-launch") {
+    selectAccountForLauncher(acc);
+  } else if (action === "copy-id") {
     navigator.clipboard.writeText(String(acc.id));
     showToast(`Copied UserId ${acc.id}`, "success");
   } else if (action === "copy-user") {
@@ -1125,7 +1054,6 @@ ctxMenu.addEventListener("click", async (e) => {
   } else if (action === "delete") {
     await invoke("delete_account_credentials", { id: acc.id }).catch(() => {});
     accounts.delete(acc.id);
-    if (selectedAccountId === acc.id) selectedAccountId = null;
     saveState();
     renderGroups();
     renderAllAccounts();
@@ -1242,7 +1170,6 @@ function attachRealtimeDrag(card: HTMLElement, acc: AccountState) {
     if (e.button !== 0) return;
     hideTooltip();
     hideContextMenu();
-    hideGameContextMenu();
     moved = false;
 
     startRect = card.getBoundingClientRect();
@@ -1321,7 +1248,6 @@ function renderAllAccounts() {
     card.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       hideTooltip();
-      hideGameContextMenu();
       ctxTargetAcc = acc;
       ctxMenu.style.left = `${e.clientX}px`;
       ctxMenu.style.top = `${e.clientY}px`;
@@ -1769,16 +1695,175 @@ setInterval(() => {
   });
 }, 1000);
 
-// Boot (clean — no mock accounts)
+async function fetchAndRender(ids: number[]) {
+  try {
+    const fetched = await invoke<RobloxAccount[]>("get_roblox_accounts", { userIds: ids });
+    fetched.forEach((item) => {
+      if (accounts.has(item.id)) return;
+      accounts.set(item.id, {
+        ...item,
+        groupIds: accounts.size === 0 ? ["farming"] : [],
+        status: "Offline",
+        startedAt: null,
+        ramMb: 0,
+      });
+    });
+    saveState();
+    renderAllAccounts();
+    renderGroups();
+  } catch (err) {
+    console.error("Failed to fetch Roblox accounts:", err);
+  }
+}
+interface CatalogGame {
+  universe_id: number;
+  place_id: number;
+  name: string;
+  creator: string;
+  playing: number;
+  thumbnail_url: string;
+}
+
+let selectedGame: CatalogGame | null = null;
+let ctxTargetGame: CatalogGame | null = null;
+const gameCtxMenu = document.getElementById("game-context-menu")!;
+
+function hideGameContextMenu() {
+  gameCtxMenu.classList.remove("open");
+  ctxTargetGame = null;
+}
+window.addEventListener("click", hideGameContextMenu);
+
+gameCtxMenu.addEventListener("click", (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+  if (!btn || !ctxTargetGame) return;
+  if (btn.dataset.action === "copy-game-id") {
+    navigator.clipboard.writeText(String(ctxTargetGame.place_id));
+    showToast(`Copied PlaceId ${ctxTargetGame.place_id}`, "success");
+  }
+  hideGameContextMenu();
+});
+
+function selectCatalogGame(game: CatalogGame) {
+  selectedGame = game;
+  document.querySelectorAll(".game-card").forEach((c) => {
+    c.classList.toggle("selected", Number((c as HTMLElement).dataset.placeId) === game.place_id);
+  });
+
+  const placeInput = document.getElementById("drawer-place-id") as HTMLInputElement | null;
+  if (placeInput) placeInput.value = String(game.place_id);
+
+  const preview = document.getElementById("selected-game-preview");
+  const thumb = document.getElementById("selected-game-thumb") as HTMLImageElement | null;
+  const name = document.getElementById("selected-game-name");
+  const idEl = document.getElementById("selected-game-id");
+
+  if (preview) preview.classList.remove("hidden");
+  if (thumb) thumb.src = game.thumbnail_url;
+  if (name) name.textContent = game.name;
+  if (idEl) idEl.textContent = `PlaceId: ${game.place_id}`;
+}
+
+async function loadCatalogGames(query: string) {
+  const row = document.getElementById("games-row");
+  if (!row) return;
+  row.innerHTML = `<span class="setting-desc">Loading catalog...</span>`;
+
+  try {
+    const games = await invoke<CatalogGame[]>("search_roblox_games", { query, limit: 20 });
+    row.innerHTML = "";
+    games.forEach((g) => {
+      const card = document.createElement("div");
+      card.className = `game-card ${selectedGame?.place_id === g.place_id ? "selected" : ""}`;
+      card.dataset.placeId = String(g.place_id);
+      card.innerHTML = `
+        <img src="${g.thumbnail_url}" alt="${g.name}" loading="lazy" />
+        <div class="game-card-title">${g.name}</div>
+        <div class="game-card-meta">${g.playing.toLocaleString()} playing</div>
+      `;
+
+      card.addEventListener("click", () => selectCatalogGame(g));
+      card.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        hideContextMenu();
+        ctxTargetGame = g;
+        gameCtxMenu.style.left = `${e.clientX}px`;
+        gameCtxMenu.style.top = `${e.clientY}px`;
+        gameCtxMenu.classList.add("open");
+      });
+
+      row.appendChild(card);
+    });
+  } catch (err) {
+    row.innerHTML = `<span class="inline-error">Failed to load games: ${err}</span>`;
+  }
+}
+
+document.getElementById("btn-search-catalog")?.addEventListener("click", () => {
+  const q = (document.getElementById("input-catalog-search") as HTMLInputElement).value;
+  loadCatalogGames(q);
+});
+document.getElementById("input-catalog-search")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    loadCatalogGames((e.target as HTMLInputElement).value);
+  }
+});
+
+// Refresh live servers right inside the 30% launcher panel
+document.getElementById("btn-drawer-load-servers")?.addEventListener("click", async () => {
+  const list = document.getElementById("launcher-server-list");
+  if (!list) return;
+  const raw = (document.getElementById("drawer-place-id") as HTMLInputElement).value;
+  const placeId = extractPlaceId(raw);
+  if (!placeId) return showToast("Select a game or enter a PlaceId", "error");
+
+  list.innerHTML = `<span class="setting-desc">Loading servers...</span>`;
+  try {
+    const servers = await invoke<PublicServer[]>("get_public_servers", {
+      placeId,
+      sortOrder: "Asc",
+      limit: 15,
+    });
+    list.innerHTML = "";
+    servers.forEach((s) => {
+      const item = document.createElement("div");
+      item.className = "launcher-server-item";
+      item.innerHTML = `
+        <span><strong>${s.playing}/${s.max_players}</strong> • ${s.ping}ms</span>
+        <button class="btn-primary" type="button">Join</button>
+      `;
+      item.querySelector("button")?.addEventListener("click", async () => {
+        if (!selectedAccountId) return showToast("Select an account first", "error");
+        const customLauncher = localStorage.getItem(LAUNCHER_PATH_KEY) || null;
+        const msg = await invoke<string>("launch_account_to_server", {
+          accountId: selectedAccountId,
+          placeId,
+          jobId: s.id,
+          customLauncher,
+        });
+        showToast(msg, "success");
+      });
+      list.appendChild(item);
+    });
+  } catch (err) {
+    list.innerHTML = `<span class="inline-error">Error: ${err}</span>`;
+  }
+});
+
+
+// Boot
 loadTheme();
 applyCustomTheme();
-loadState();
+const hadSaved = loadState();
 invoke("set_minimize_to_tray", { enabled: settingsState.minimizeToTray }).catch(() => {});
 renderGroups();
 renderAllAccounts();
 initVaultGate();
-syncOptimizationLoop();
 loadCatalogGames("simulator");
+syncOptimizationLoop();
 if (settingsState.autoUpdateRoblox) {
   checkForRobloxUpdate(true);
+}
+if (!hadSaved) {
+  fetchAndRender([1, 156, 261, 119729064]);
 }

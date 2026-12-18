@@ -48,7 +48,6 @@ fn get_or_create_key() -> Result<[u8; 32], String> {
     if let Some(key) = get_existing_key()? {
         return Ok(key);
     }
-
     let entry = Entry::new(SERVICE_NAME, KEY_USER).map_err(|e| e.to_string())?;
     let mut key = [0u8; 32];
     rand::thread_rng().fill_bytes(&mut key);
@@ -63,46 +62,34 @@ pub fn load_vault(app: &AppHandle) -> Result<HashMap<u64, SecretAccount>, String
     if !path.exists() {
         return Ok(HashMap::new());
     }
-
     let raw = std::fs::read(&path).map_err(|e| e.to_string())?;
     if raw.len() < 12 {
         let _ = std::fs::remove_file(&path);
         return Ok(HashMap::new());
     }
-
     let Some(key) = get_existing_key()? else {
         return Err("Vault key missing from Windows Credential Manager. Delete vault.enc and re-add your accounts.".to_string());
     };
-
     let cipher = Aes256Gcm::new_from_slice(&key).map_err(|e| e.to_string())?;
     let nonce = Nonce::from_slice(&raw[..12]);
     let plaintext = cipher
         .decrypt(nonce, &raw[12..])
         .map_err(|_| "Failed to decrypt vault (key mismatch or corrupted vault.enc)".to_string())?;
-
-    let map: HashMap<u64, SecretAccount> =
-        serde_json::from_slice(&plaintext).map_err(|e| e.to_string())?;
-    Ok(map)
+    serde_json::from_slice(&plaintext).map_err(|e| e.to_string())
 }
 
 pub fn save_vault(app: &AppHandle, map: &HashMap<u64, SecretAccount>) -> Result<(), String> {
     let path = vault_path(app)?;
     let key = get_or_create_key()?;
     let cipher = Aes256Gcm::new_from_slice(&key).map_err(|e| e.to_string())?;
-
     let mut nonce_bytes = [0u8; 12];
     rand::thread_rng().fill_bytes(&mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
-
     let plaintext = serde_json::to_vec(map).map_err(|e| e.to_string())?;
     let ciphertext = cipher
-        .encrypt(nonce, plaintext.as_ref())
+        .encrypt(Nonce::from_slice(&nonce_bytes), plaintext.as_ref())
         .map_err(|e| e.to_string())?;
-
     let mut out = Vec::with_capacity(12 + ciphertext.len());
     out.extend_from_slice(&nonce_bytes);
     out.extend_from_slice(&ciphertext);
-
-    std::fs::write(&path, out).map_err(|e| e.to_string())?;
-    Ok(())
+    std::fs::write(&path, out).map_err(|e| e.to_string())
 }
